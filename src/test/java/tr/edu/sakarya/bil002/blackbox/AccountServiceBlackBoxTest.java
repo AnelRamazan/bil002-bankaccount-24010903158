@@ -5,7 +5,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 /**
@@ -23,7 +25,11 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_gecerliMiktar_basarili() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
+
+        Account result = accountService.deposit(account.getAccountNumber(), 500.0);
+
+        assertEquals(1500.0, result.getBalance(), 0.001);
     }
 
     @Test
