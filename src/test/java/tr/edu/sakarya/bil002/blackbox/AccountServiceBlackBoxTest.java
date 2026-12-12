@@ -1,11 +1,13 @@
 package tr.edu.sakarya.bil002.blackbox;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
@@ -33,8 +35,14 @@ class AccountServiceBlackBoxTest {
     }
 
     @Test
+    @Tag("hata")
     void deposit_sifirMiktar_reddedilmeli() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDART", 1000.0);
+        
+        assertThrows(IllegalArgumentException.class, () ->
+            accountService.deposit(account.getAccountNumber(), 0.0));
+
+        assertEquals(1000.0, account.getBalance(), 0.001);
     }
 
     @Test
