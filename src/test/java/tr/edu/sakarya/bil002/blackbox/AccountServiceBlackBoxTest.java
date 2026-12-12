@@ -91,7 +91,10 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_birKurus_minimumGecerli() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD",1000.0);
+        Account result = accountService.deposit(account.getAccountNumber(),0.01);
+
+        assertEquals(1000.01, result.getBalance(), 0.001);
     }
 
     @Test
