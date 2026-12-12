@@ -106,8 +106,13 @@ class AccountServiceBlackBoxTest {
     }
 
     @Test
+    @Tag("hata")
     void deposit_standartMaksimumuAsan_10001TL() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
+
+        assertThrows (IllegalArgumentException.class, () ->
+                accountService.deposit(account.getAccountNumber(), 10001.0));
+        assertEquals (1000.0, account.getBalance(), 0.01);
     }
 
     @Test
