@@ -47,7 +47,12 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_negatifMiktar_reddedilmeli() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
+
+        assertThrows(IllegalArgumentException.class, ()->
+                accountService.deposit(account.getAccountNumber(), -100.0));
+
+        assertEquals(1000.0, account.getBalance(), 0.001);
     }
 
     @Test
