@@ -38,8 +38,8 @@ class AccountServiceBlackBoxTest {
     @Test
     @Tag("hata")
     void deposit_sifirMiktar_reddedilmeli() {
-        Account account = accountService.createAccount("Test User", "STANDART", 1000.0);
-        
+        Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
+
         assertThrows(IllegalArgumentException.class, () ->
             accountService.deposit(account.getAccountNumber(), 0.0));
 
@@ -79,8 +79,14 @@ class AccountServiceBlackBoxTest {
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
 
     @Test
+    @Tag("hata")
     void deposit_sifirTL_sinirDegeri() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                accountService.deposit(account.getAccountNumber(), 0.0));
+
+        assertEquals(1000.0, account.getBalance(), 0.001);
     }
 
     @Test
