@@ -99,7 +99,10 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_standartMaksimum_10000TL() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD",1000.0);
+        Account result = accountService.deposit(account.getAccountNumber(),10000.0);
+
+        assertEquals(11000.0, result.getBalance(), 0.001);
     }
 
     @Test
