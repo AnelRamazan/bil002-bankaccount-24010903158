@@ -68,7 +68,12 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_kapaliHesap_reddedilmeli() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD", 0.0);
+        accountService.closeAccount(account.getAccountNumber());
+
+        assertThrows (InvalidAccountStateException.class, ()->
+                accountService.deposit(account.getAccountNumber(), 500.0));
+        assertEquals(0.0, account.getBalance(), 0.001);
     }
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
