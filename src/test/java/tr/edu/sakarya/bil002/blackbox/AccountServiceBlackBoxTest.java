@@ -9,6 +9,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
@@ -112,17 +113,26 @@ class AccountServiceBlackBoxTest {
 
         assertThrows (IllegalArgumentException.class, () ->
                 accountService.deposit(account.getAccountNumber(), 10001.0));
-        assertEquals (1000.0, account.getBalance(), 0.01);
+        assertEquals (1000.0, account.getBalance(), 0.001);
     }
 
     @Test
     void withdraw_tamBakiye_cekilebilmeli() {
-        // TODO
+        Account account = accountService.createAccount ("Test user", "STANDARD", 1000.0);
+
+        Account result = accountService.withdraw(account.getAccountNumber(), 1000.0);
+
+        assertEquals(0.0, result.getBalance(), 0.001);
+
     }
 
     @Test
     void withdraw_bakiyedenFazla_reddedilmeli() {
-        // TODO
+        Account account = accountService.createAccount("Test user", "STANDARD", 1000.0);
+
+        assertThrows(InsufficientBalanceException.class, () ->
+                accountService.withdraw(account.getAccountNumber(), 1000.01));
+        assertEquals(1000.0, account.getBalance(), 0.001);
     }
 
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
