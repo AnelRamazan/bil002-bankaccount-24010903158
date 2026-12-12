@@ -9,6 +9,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
 
@@ -57,7 +58,12 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_dondurulmusHesap_reddedilmeli() {
-        // TODO
+        Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
+       accountService.freezeAccount(account.getAccountNumber());
+
+        assertThrows (InvalidAccountStateException.class, ()->
+                accountService.deposit(account.getAccountNumber(), 500.0));
+        assertEquals(1000.0, account.getBalance(), 0.001);
     }
 
     @Test
