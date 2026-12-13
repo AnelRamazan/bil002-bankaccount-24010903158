@@ -226,12 +226,33 @@ class AccountServiceBlackBoxTest {
     }
 
     @Test
+    @Tag("hata")
     void transfer_hedefDondurulmus_reddedilmeli() {
-        // TODO
+        Account sourceAccount = accountService.createAccount("Test user", "STANDARD", 1000.0);
+        Account targetAccount = accountService.createAccount("Test user", "STANDARD", 2000.0);
+
+        accountService.freezeAccount(targetAccount.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.transfer(sourceAccount.getAccountNumber(), targetAccount.getAccountNumber(), 500.0));
+
+        Account updatedSource = accountService.getAccount(sourceAccount.getAccountNumber());
+        Account updatedTarget = accountService.getAccount(targetAccount.getAccountNumber());
+
+        assertEquals(2000.0, updatedTarget.getBalance(), 0.001);
+        assertEquals(1000.0, updatedSource.getBalance(), 0.001);
     }
 
     @Test
+    @Tag("hata")
     void transfer_ayniHesap_reddedilmeli() {
-        // TODO
+        Account sourceAccount = accountService.createAccount("Test user", "STANDARD", 1000.0);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                accountService.transfer(sourceAccount.getAccountNumber(), sourceAccount.getAccountNumber(), 500.0));
+
+        Account updatedSource = accountService.getAccount(sourceAccount.getAccountNumber());
+
+        assertEquals(1000.0, updatedSource.getBalance(), 0.001);
     }
 }
