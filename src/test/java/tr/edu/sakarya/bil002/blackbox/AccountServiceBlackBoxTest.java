@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.model.Account;
+import tr.edu.sakarya.bil002.model.AccountStatus;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 /**
@@ -117,6 +118,7 @@ class AccountServiceBlackBoxTest {
     }
 
     @Test
+    @Tag("hata")
     void withdraw_tamBakiye_cekilebilmeli() {
         Account account = accountService.createAccount ("Test user", "STANDARD", 1000.0);
 
@@ -139,39 +141,88 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void hesap_aktiftenDonduruldu() {
-        // TODO
+        Account account= accountService.createAccount("Test user", "STANDARD", 1000.0);
+
+        Account frozenaccount = accountService.freezeAccount(account.getAccountNumber());
+        assertEquals(AccountStatus.FROZEN, frozenaccount.getStatus());
     }
 
     @Test
     void hesap_donduruldutanAktife() {
-        // TODO
+        Account account= accountService.createAccount("Test user", "STANDARD", 1000.0);
+
+        Account frozenaccount = accountService.freezeAccount(account.getAccountNumber());
+        frozenaccount = accountService.unfreezeAccount(frozenaccount.getAccountNumber());
+        assertEquals(AccountStatus.ACTIVE, frozenaccount.getStatus());
     }
 
     @Test
+    @Tag("hata")
     void hesap_aktiftenKapali() {
-        // TODO
+        Account account= accountService.createAccount("Test user", "STANDARD", 1000.0);
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.closeAccount(account.getAccountNumber()));
+        assertEquals(AccountStatus.ACTIVE, account.getStatus());
     }
 
     @Test
     void hesap_kapaliHesapYenidenAcilamaz() {
-        // TODO
+        Account account= accountService.createAccount("Test user", "STANDARD", 0.0);
+        Account closedaccount = accountService.closeAccount(account.getAccountNumber());
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.unfreezeAccount(closedaccount.getAccountNumber()));
+        assertEquals(AccountStatus.CLOSED, closedaccount.getStatus());
     }
 
     @Test
     void hesap_dondurulmusHesapKapatma_bakiyeSifirsa() {
-        // TODO
+        Account account= accountService.createAccount("Test user", "STANDARD", 0.0);
+        Account frozenaccount = accountService.freezeAccount(account.getAccountNumber());
+        Account closedaccount = accountService.closeAccount(frozenaccount.getAccountNumber());
+        assertEquals(AccountStatus.CLOSED, closedaccount.getStatus());
     }
+
+    @Test
+    @Tag("hata")
+     void hesap_dondurulmusHesapKapatma_bakiyeSifirdegilse() {
+        Account account= accountService.createAccount("Test user", "STANDARD", 1000.0);
+        Account frozenaccount = accountService.freezeAccount(account.getAccountNumber());
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.closeAccount(frozenaccount.getAccountNumber()));
+        assertEquals(AccountStatus.FROZEN, frozenaccount.getStatus());
+    }
+
 
     // ===================== KARAR TABLOSU — Transfer kuralları =====================
 
     @Test
     void transfer_ikisiDeAktif_basarili() {
-        // TODO
+        Account sourceAccount = accountService.createAccount("Test user", "STANDARD", 1000.0);
+        Account targetAccount = accountService.createAccount("Test user", "STANDARD", 2000.0);
+
+        accountService.transfer(sourceAccount.getAccountNumber(), targetAccount.getAccountNumber(), 500.0);
+
+        Account updatedSource = accountService.getAccount(sourceAccount.getAccountNumber());
+        Account updatedTarget = accountService.getAccount(targetAccount.getAccountNumber());
+        assertEquals(2500.0, updatedTarget.getBalance(), 0.001);
+        assertEquals(500.0, updatedSource.getBalance(), 0.001);
     }
 
     @Test
     void transfer_kaynakDondurulmus_reddedilmeli() {
-        // TODO
+        Account sourceAccount = accountService.createAccount("Test user", "STANDARD", 1000.0);
+        Account targetAccount = accountService.createAccount("Test user", "STANDARD", 2000.0);
+
+        accountService.freezeAccount(sourceAccount.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.transfer(sourceAccount.getAccountNumber(), targetAccount.getAccountNumber(), 500.0));
+
+        Account updatedSource = accountService.getAccount(sourceAccount.getAccountNumber());
+        Account updatedTarget = accountService.getAccount(targetAccount.getAccountNumber());
+
+        assertEquals(2000.0, updatedTarget.getBalance(), 0.001);
+        assertEquals(1000.0, updatedSource.getBalance(), 0.001);
     }
 
     @Test
