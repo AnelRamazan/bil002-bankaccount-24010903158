@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
+import tr.edu.sakarya.bil002.exception.LimitExceededException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.AccountStatus;
 import tr.edu.sakarya.bil002.service.AccountService;
@@ -131,8 +132,17 @@ class AccountServiceBlackBoxTest {
     void deposit_standartMaksimumuAsan_10001TL() {
         Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
 
-        assertThrows (IllegalArgumentException.class, () ->
+        assertThrows (LimitExceededException.class, () ->
                 accountService.deposit(account.getAccountNumber(), 10001.0));
+        assertEquals (1000.0, account.getBalance(), 0.001);
+    }
+
+    @Test
+    void deposit_premiumMaksimumuAsan_50000_01TL () {
+        Account account = accountService.createAccount("Test User", "PREMIUM", 1000.0);
+
+        assertThrows (LimitExceededException.class, () ->
+                accountService.deposit(account.getAccountNumber(), 50000.01));
         assertEquals (1000.0, account.getBalance(), 0.001);
     }
 
@@ -156,6 +166,22 @@ class AccountServiceBlackBoxTest {
         assertEquals(1000.0, account.getBalance(), 0.001);
     }
 
+    @Test
+    void withdraw_standartGunlukLimitAsan_reddedilmeli(){
+        Account account = accountService.createAccount("Test user", "STANDARD", 6000.0);
+
+        assertThrows(LimitExceededException.class, () ->
+                accountService.withdraw(account.getAccountNumber(), 5000.01));
+        assertEquals(6000.0, account.getBalance(), 0.001);
+    }
+    @Test
+    void withdraw_premiumGunlukLimitAsan_reddedilmeli(){
+        Account account = accountService.createAccount("Test user", "PREMIUM", 40000.0);
+
+        assertThrows(LimitExceededException.class, () ->
+                accountService.withdraw(account.getAccountNumber(), 20000.01));
+        assertEquals(40000.0, account.getBalance(), 0.001);
+    }
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
 
     @Test
