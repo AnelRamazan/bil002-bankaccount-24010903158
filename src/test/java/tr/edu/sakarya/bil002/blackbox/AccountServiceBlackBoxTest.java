@@ -300,4 +300,29 @@ class AccountServiceBlackBoxTest {
 
         assertEquals(1000.0, updatedSource.getBalance(), 0.001);
     }
+
+    @Test
+    @Tag("hata")
+    void withdraw_dondurulmusHesap_reddedilmeli() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 1000.0);
+
+        accountService.freezeAccount(account.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.withdraw(account.getAccountNumber(), 100.0));
+
+        Account updatedAccount = accountService.getAccount(account.getAccountNumber());
+
+        assertEquals(1000.0, updatedAccount.getBalance(), 0.001);
+        assertEquals(AccountStatus.FROZEN, updatedAccount.getStatus());
+    }
+
+    @Test
+    void calculateInterest_premiumHesap_dogruHesaplanmali() {
+        Account account = accountService.createAccount("Test user", "PREMIUM", 12000.0);
+
+        Account result = accountService.calculateInterest(account.getAccountNumber());
+
+        assertEquals(12050.0, result.getBalance(), 0.001);
+    }
 }
