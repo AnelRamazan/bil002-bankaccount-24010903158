@@ -6,14 +6,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.AccountStatus;
 import tr.edu.sakarya.bil002.service.AccountService;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Kara kutu testleri: yalnızca docs/GEREKSINIMLER.md belgesine bakarak yazılmalıdır.
@@ -77,6 +75,27 @@ class AccountServiceBlackBoxTest {
                 accountService.deposit(account.getAccountNumber(), 500.0));
         assertEquals(0.0, account.getBalance(), 0.001);
     }
+
+    @Test
+    @Tag("hata")
+    void createAccount_negatifBakiye_reddedilmeli() {
+        assertThrows(IllegalArgumentException.class,() ->
+                accountService.createAccount("Test User", "STANDARD", -1000.0));
+
+    }
+
+    @Test
+    void createAccount_gecersizHesapTuru_reddedilmeli(){
+        assertThrows(IllegalArgumentException.class, () ->
+                accountService.createAccount("Test User", "abc", 1000.0));
+    }
+
+    @Test
+    void createAccount_bosIsim_reddedilmeli () {
+        assertThrows(IllegalArgumentException.class, () ->
+                accountService.createAccount("", "STANDARD", 1000.0));
+    }
+
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
 
