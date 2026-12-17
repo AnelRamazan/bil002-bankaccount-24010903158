@@ -47,4 +47,13 @@ public class TransactionService {
                 .mapToDouble(Transaction::getAmount)
                 .sum();
     }
+
+    @Transactional(readOnly = true)
+    public double getTotalByType(String accountNumber, TransactionType type) {
+        return transactionRepository
+                .findByAccountNumberAndTypeAndStatus(accountNumber, type, TransactionStatus.SUCCESS)
+                .stream()
+                .mapToDouble(Transaction::getAmount)
+                .sum();
+    }
 }

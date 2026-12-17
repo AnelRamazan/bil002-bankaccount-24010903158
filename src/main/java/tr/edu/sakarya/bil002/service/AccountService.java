@@ -17,7 +17,6 @@ import tr.edu.sakarya.bil002.exception.LimitExceededException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.AccountStatus;
 import tr.edu.sakarya.bil002.model.Transaction;
-import tr.edu.sakarya.bil002.model.TransactionStatus;
 import tr.edu.sakarya.bil002.model.TransactionType;
 import tr.edu.sakarya.bil002.repository.AccountRepository;
 
@@ -188,20 +187,10 @@ public class AccountService {
     @Transactional(readOnly = true)
     public AccountSummary getSummary(String accountNumber) {
         getAccount(accountNumber);
-        List<Transaction> history = transactionService.getHistory(accountNumber);
-        double deposited = 0.0;
-        double withdrawn = 0.0;
-        for (Transaction t : history) {
-            if (t.getStatus() != TransactionStatus.SUCCESS) {
-                continue;
-            }
-            if (t.getType() == TransactionType.DEPOSIT) {
-                deposited += t.getAmount();
-            } else if (t.getType() == TransactionType.WITHDRAWAL) {
-                withdrawn += t.getAmount();
-            }
-        }
-        return new AccountSummary(accountNumber, deposited, withdrawn, history.size());
+        double deposited = transactionService.getTotalByType(accountNumber, TransactionType.DEPOSIT);
+        double withdrawn = transactionService.getTotalByType(accountNumber, TransactionType.WITHDRAWAL);
+        int count = transactionService.getHistory(accountNumber).size();
+        return new AccountSummary(accountNumber, deposited, withdrawn, count);
     }
 
     private void requireActive(Account account) {
