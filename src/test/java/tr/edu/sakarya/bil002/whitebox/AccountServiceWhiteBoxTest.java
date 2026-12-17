@@ -1,5 +1,13 @@
 package tr.edu.sakarya.bil002.whitebox;
 
+import java.time.LocalDateTime;
+
+import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
+import tr.edu.sakarya.bil002.model.Transaction;
+import tr.edu.sakarya.bil002.model.TransactionStatus;
+import tr.edu.sakarya.bil002.model.TransactionType;
+import tr.edu.sakarya.bil002.repository.TransactionRepository;
+
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +32,9 @@ import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest
 class AccountServiceWhiteBoxTest {
+
+    @Autowired
+    private TransactionRepository transactionRepository;
 
     @Autowired
     private AccountService accountService;
@@ -170,5 +181,32 @@ class AccountServiceWhiteBoxTest {
         Account p = yeniHesap("PREMIUM", 1000.0);
         accountService.calculateInterest(p.getAccountNumber());
         assertEquals(1004.17, bakiye(p), 0.001);
+    }
+
+
+    @Test
+    @Tag("hata")
+    void withdraw_dunkuCekimlerGunlukLimiteSayilmamali() {
+        Account a = yeniHesap("STANDARD", 20000.0);
+        Transaction dun = new Transaction(a.getAccountNumber(), TransactionType.WITHDRAWAL,
+                5000.0, 15000.0, "Dünkü çekim", TransactionStatus.SUCCESS);
+        dun.setTimestamp(LocalDateTime.now().minusDays(1));
+        transactionRepository.save(dun);
+
+        accountService.withdraw(a.getAccountNumber(), 1000.0);
+        assertEquals(19000.0, bakiye(a), 0.001);
+    }
+
+    @Test
+    @Tag("hata")
+    void deposit_reddedilenDeneme_failedKaydiOlusturulmali() {
+        Account a = yeniHesap("STANDARD", 1000.0);
+        accountService.freezeAccount(a.getAccountNumber());
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.deposit(a.getAccountNumber(), 100.0));
+
+        List<Transaction> gecmis = accountService.getTransactionHistory(a.getAccountNumber());
+        assertTrue(gecmis.stream().anyMatch(t ->
+                t.getType() == TransactionType.DEPOSIT && t.getStatus() == TransactionStatus.FAILED));
     }
 }

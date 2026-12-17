@@ -65,6 +65,19 @@
 | Test ID | transfer_ikisiDeAktif_basarili | transfer_kaynakDondurulmus_reddedilmeli | transfer_hedefDondurulmus_reddedilmeli | transfer_ayniHesap_reddedilmeli | transfer_yetersizBakiye_reddedilmeli |
 | Sonuç | ✔ | ✔ | ✘ (H-05) | ✘ (H-06) | ✔ |
 
+
+**Karar tablosu — limit kuralları (hesap türü × işlem × tutar)**
+
+| Koşul / Eylem | L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8 |
+|---|---|---|---|---|---|---|---|---|
+| Hesap türü STANDARD | E | E | E | E | H | H | H | H |
+| İşlem yatırma (deposit) | E | E | H | H | E | E | H | H |
+| Tutar ≤ limit | E | H | E | H | E | H | E | H |
+| Eylem | Kabul | LimitExceeded | Kabul | LimitExceeded | Kabul | LimitExceeded | Kabul | LimitExceeded |
+| Test | deposit_standartMaksimum_10000TL | deposit_standartMaksimumuAsan_10001TL | withdraw_standartLimitTam_5000TL_basarili | withdraw_standartGunlukLimitAsan_reddedilmeli | (test yok) | deposit_premiumMaksimumuAsan_50000_01TL | withdraw_premiumGunlukLimitTam_20000TL_basarili | withdraw_premiumGunlukLimitAsan_reddedilmeli |
+| Sonuç | ✔ | ✔ | ✔ | ✔ | — | ✔ | ✘ (H-10) | ✔ |
+
+
 ### 2.4 Durum Geçiş Tablosu
 
 | Test ID | Test Metodu | Başlangıç Durumu | Olay | Beklenen Durum | Gerçekleşen Durum | Sonuç |
