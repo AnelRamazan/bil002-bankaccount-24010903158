@@ -44,7 +44,8 @@ class AccountServiceBlackBoxTest {
         assertThrows(IllegalArgumentException.class, () ->
             accountService.deposit(account.getAccountNumber(), 0.0));
 
-        assertEquals(1000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -54,7 +55,8 @@ class AccountServiceBlackBoxTest {
         assertThrows(IllegalArgumentException.class, ()->
                 accountService.deposit(account.getAccountNumber(), -100.0));
 
-        assertEquals(1000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -64,7 +66,8 @@ class AccountServiceBlackBoxTest {
 
         assertThrows (InvalidAccountStateException.class, ()->
                 accountService.deposit(account.getAccountNumber(), 500.0));
-        assertEquals(1000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -74,7 +77,8 @@ class AccountServiceBlackBoxTest {
 
         assertThrows (InvalidAccountStateException.class, ()->
                 accountService.deposit(account.getAccountNumber(), 500.0));
-        assertEquals(0.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(0.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -108,7 +112,8 @@ class AccountServiceBlackBoxTest {
         assertThrows(IllegalArgumentException.class, () ->
                 accountService.deposit(account.getAccountNumber(), 0.0));
 
-        assertEquals(1000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -128,13 +133,13 @@ class AccountServiceBlackBoxTest {
     }
 
     @Test
-    @Tag("hata")
     void deposit_standartMaksimumuAsan_10001TL() {
         Account account = accountService.createAccount("Test User", "STANDARD", 1000.0);
 
         assertThrows (LimitExceededException.class, () ->
-                accountService.deposit(account.getAccountNumber(), 10001.0));
-        assertEquals (1000.0, account.getBalance(), 0.001);
+                accountService.deposit(account.getAccountNumber(), 10000.01));
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -143,7 +148,8 @@ class AccountServiceBlackBoxTest {
 
         assertThrows (LimitExceededException.class, () ->
                 accountService.deposit(account.getAccountNumber(), 50000.01));
-        assertEquals (1000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -163,7 +169,8 @@ class AccountServiceBlackBoxTest {
 
         assertThrows(InsufficientBalanceException.class, () ->
                 accountService.withdraw(account.getAccountNumber(), 1000.01));
-        assertEquals(1000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
     }
 
     @Test
@@ -172,15 +179,18 @@ class AccountServiceBlackBoxTest {
 
         assertThrows(LimitExceededException.class, () ->
                 accountService.withdraw(account.getAccountNumber(), 5000.01));
-        assertEquals(6000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(6000.0, guncel.getBalance(), 0.001);
     }
+
     @Test
     void withdraw_premiumGunlukLimitAsan_reddedilmeli(){
         Account account = accountService.createAccount("Test user", "PREMIUM", 40000.0);
 
         assertThrows(LimitExceededException.class, () ->
                 accountService.withdraw(account.getAccountNumber(), 20000.01));
-        assertEquals(40000.0, account.getBalance(), 0.001);
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(40000.0, guncel.getBalance(), 0.001);
     }
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
 
@@ -207,7 +217,8 @@ class AccountServiceBlackBoxTest {
         Account account= accountService.createAccount("Test user", "STANDARD", 1000.0);
         assertThrows(InvalidAccountStateException.class, () ->
                 accountService.closeAccount(account.getAccountNumber()));
-        assertEquals(AccountStatus.ACTIVE, account.getStatus());
+        assertEquals(AccountStatus.ACTIVE,
+                accountService.getAccount(account.getAccountNumber()).getStatus());
     }
 
     @Test
@@ -216,7 +227,8 @@ class AccountServiceBlackBoxTest {
         Account closedaccount = accountService.closeAccount(account.getAccountNumber());
         assertThrows(InvalidAccountStateException.class, () ->
                 accountService.unfreezeAccount(closedaccount.getAccountNumber()));
-        assertEquals(AccountStatus.CLOSED, closedaccount.getStatus());
+        assertEquals(AccountStatus.CLOSED,
+                accountService.getAccount(account.getAccountNumber()).getStatus());
     }
 
     @Test
@@ -234,7 +246,65 @@ class AccountServiceBlackBoxTest {
         Account frozenaccount = accountService.freezeAccount(account.getAccountNumber());
         assertThrows(InvalidAccountStateException.class, () ->
                 accountService.closeAccount(frozenaccount.getAccountNumber()));
-        assertEquals(AccountStatus.FROZEN, frozenaccount.getStatus());
+        assertEquals(AccountStatus.FROZEN,
+                accountService.getAccount(account.getAccountNumber()).getStatus());
+    }
+
+    @Test
+    void hesap_aktifUnfreeze_reddedilmeli() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 1000.0);
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.unfreezeAccount(account.getAccountNumber()));
+
+        assertEquals(AccountStatus.ACTIVE,
+                accountService.getAccount(account.getAccountNumber()).getStatus());
+    }
+
+    @Test
+    @Tag("hata")
+    void hesap_dondurulmusFreeze_reddedilmeli() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 1000.0);
+        accountService.freezeAccount(account.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.freezeAccount(account.getAccountNumber()));
+
+        assertEquals(AccountStatus.FROZEN,
+                accountService.getAccount(account.getAccountNumber()).getStatus());
+    }
+
+    @Test
+    void hesap_kapaliFreeze_reddedilmeli() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 0.0);
+        accountService.closeAccount(account.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.freezeAccount(account.getAccountNumber()));
+
+        assertEquals(AccountStatus.CLOSED,
+                accountService.getAccount(account.getAccountNumber()).getStatus());
+    }
+
+    @Test
+    void hesap_kapaliTekrarKapatilamaz() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 0.0);
+        accountService.closeAccount(account.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.closeAccount(account.getAccountNumber()));
+
+        assertEquals(AccountStatus.CLOSED,
+                accountService.getAccount(account.getAccountNumber()).getStatus());
+    }
+
+    @Test
+    void hesap_aktiftenKapali_bakiyeSifirsa() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 0.0);
+
+        Account closed = accountService.closeAccount(account.getAccountNumber());
+
+        assertEquals(AccountStatus.CLOSED, closed.getStatus());
     }
 
 
@@ -324,5 +394,68 @@ class AccountServiceBlackBoxTest {
         Account result = accountService.calculateInterest(account.getAccountNumber());
 
         assertEquals(12050.0, result.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_standartLimitTam_5000TL_basarili() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 6000.0);
+
+        Account result = accountService.withdraw(account.getAccountNumber(), 5000.0);
+
+        assertEquals(1000.0, result.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_gunlukLimitBirikimli_reddedilmeli() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 10000.0);
+        accountService.withdraw(account.getAccountNumber(), 3000.0);
+
+        assertThrows(LimitExceededException.class, () ->
+                accountService.withdraw(account.getAccountNumber(), 2000.01));
+
+        Account guncel = accountService.getAccount(account.getAccountNumber());
+        assertEquals(7000.0, guncel.getBalance(), 0.001);
+    }
+
+    @Test
+    void transfer_yetersizBakiye_reddedilmeli() {
+        Account source = accountService.createAccount("Test user", "STANDARD", 1000.0);
+        Account target = accountService.createAccount("Test user", "STANDARD", 2000.0);
+
+        assertThrows(InsufficientBalanceException.class, () ->
+                accountService.transfer(source.getAccountNumber(), target.getAccountNumber(), 1000.01));
+
+        assertEquals(1000.0, accountService.getAccount(source.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(2000.0, accountService.getAccount(target.getAccountNumber()).getBalance(), 0.001);
+    }
+
+    @Test
+    void transfer_tamBakiye_basarili() {
+        Account source = accountService.createAccount("Test user", "STANDARD", 1000.0);
+        Account target = accountService.createAccount("Test user", "STANDARD", 2000.0);
+
+        accountService.transfer(source.getAccountNumber(), target.getAccountNumber(), 1000.0);
+
+        assertEquals(0.0, accountService.getAccount(source.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(3000.0, accountService.getAccount(target.getAccountNumber()).getBalance(), 0.001);
+    }
+
+    @Test
+    @Tag("hata")
+    void calculateInterest_standartHesap_dogruHesaplanmali() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 1000.0);
+
+        Account result = accountService.calculateInterest(account.getAccountNumber());
+
+        assertEquals(1002.50, result.getBalance(), 0.001);
+    }
+
+    @Test
+    void calculateInterest_dondurulmusHesap_reddedilmeli() {
+        Account account = accountService.createAccount("Test user", "STANDARD", 1000.0);
+        accountService.freezeAccount(account.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class, () ->
+                accountService.calculateInterest(account.getAccountNumber()));
     }
 }
