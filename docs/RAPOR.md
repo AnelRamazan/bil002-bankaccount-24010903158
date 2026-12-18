@@ -1,9 +1,39 @@
+<div align="center">
+
+Sakarya Uygulamalı Bilimler Üniversitesi
+BIL 002 – Yazılım Doğrulama ve Sınama
+
+<br><br><br>
+
 # BIL 002 Dönem Projesi Test Raporu
 
-**Öğrenci Adı:**
-**Öğrenci No:**
-**Tarih:**
-**Repo URL:**
+<br><br>
+
+**Ad Soyad:** Anel Ramazan
+**Öğrenci No:** 24010903158
+**Tarih:** 18 Aralık 2026
+
+<br>
+
+**Kısım 1 – BankAccount API (GitHub):**
+https://github.com/AnelRamazan/bil002-bankaccount-24010903158
+
+**Kısım 2 – Selenium + Cucumber (GitHub):**
+https://github.com/AnelRamazan/bil002-selenium-24010903158
+
+</div>
+
+<div style="page-break-after: always;"></div>
+
+---
+
+# BIL 002 Dönem Projesi Test Raporu
+
+**Öğrenci Adı:** Anel Ramazan
+**Öğrenci No:** 24010903158
+**Tarih:** 18.12.2026
+**Repo URL:** https://github.com/AnelRamazan/bil002-bankaccount-24010903158
+https://github.com/AnelRamazan/bil002-selenium-24010903158
 
 ---
 
@@ -199,7 +229,15 @@ Toplam 27 testin 24'ü geçti, 3'ü hata yakaladı.
 
 | Test ID | Metot | Endpoint | Beklenen Kod | Gerçekleşen Kod | Sonuç |
 |---------|-------|----------|--------------|-----------------|-------|
-| API-09 | GET | `/api/accounts/{no}/summary` | 200 | 200 (yerel); 404 (canlı, bu uç nokta sunucuda yok) | ✔ yerel |
+|  API-01 | POST | `/api/accounts` | 201, bakiye 1000 | 201, bakiye 1000 | ✔ |
+| API-02 | GET | `/api/accounts/{no}` | 200, hesap no eşleşir | 200 | ✔ |
+| API-03 | POST | `/api/accounts/{no}/deposit` (500 TL) | 200, bakiye 1500 | 200, bakiye 1500 | ✔ |
+| API-04 | POST | `/api/accounts/{no}/withdraw` (200 TL) | 200, bakiye 1300 | 200, bakiye 1300 | ✔ |
+| API-05 | POST | `/api/accounts/{no}/withdraw` (bakiyeden fazla) | 422 | 422 | ✔ |
+| API-06 | POST | `/api/accounts` (ikinci hesap B) | 201 | 201 | ✔ |
+| API-07 | POST | `/api/transactions/transfer` (A→B, 100 TL) | 200 | 200 | ✔ |
+| API-08 | GET | `/api/accounts/{no}/transactions` | 200, işlem listesi | 200 | ✔ |
+|API-09 | GET | `/api/accounts/{no}/summary` | 200 | 200 (yerel); 404 (canlı, bu uç nokta sunucuda yok) | ✔ yerel |
 | API-10 | POST | `/api/accounts/{no}/freeze` | 200, durum FROZEN | 200, FROZEN | ✔ |
 | API-11 | POST | `/api/accounts/{no}/deposit` (dondurulmuş hesap) | 409 | 409 | ✔ |
 | API-12 | POST | `/api/accounts/{no}/unfreeze` | 200, durum ACTIVE | 200, ACTIVE | ✔ |
@@ -207,6 +245,10 @@ Toplam 27 testin 24'ü geçti, 3'ü hata yakaladı.
 | API-14 | POST | `/api/accounts/000000000000/deposit` | 404 | 404 | ✔ |
 | API-15 | GET | `/api/accounts/000000000000` | 404 | 200 (H-13) | ✘ |
 | API-16 | POST | `/api/accounts/{no}/deposit` (tutar 0) | 400 | 200 (H-01) | ✘ |
+
+Aynı koleksiyon canlı serviste (`BIL002-Canli`) de çalıştırıldı: 28 kontrolün 23'ü geçti, 5'i başarısız oldu. Başarısızlıklar: API-09 (3 kontrol; `/summary` uç noktası yalnızca bizim TDD kodumuzda vardır, sunucu özgün kodu çalıştırır, bu bir hata değildir), API-15 (H-13) ve API-16 (H-01).
+
+![Postman canlı çalıştırma özeti](img/14-postman-canli.png)
 
 ![Postman yerel çalıştırma](img/11-postman.png)
 
@@ -254,7 +296,7 @@ Canlı serviste (`lab.mykucukkara.com`) gereksinimlere karşı 24 istekten oluş
 | K-07 Sıfır tutarlı yatırma | R-2.2 | 400 | İşlem kabul edildi | H-01 |
 | K-13 Aynı hesaba transfer | R-4.4 | 400 | İşlem kabul edildi | H-06 |
 | K-16 Reddedilen işlemin kaydı | R-2.7 | FAILED kaydı var | FAILED kaydı yok | H-12 |
-| K-20 Faiz (STANDARD, 1000) | R-8.x | 1002,50 | Beklenen değerden farklı | H-09 |
+| K-20 Faiz (STANDARD, 1000) | R-8.3 | 1002,50 | Beklenen değerden farklı | H-09 |
 | K-21 Tüm bakiyenin çekilmesi | R-3.4 | 200 | Reddedildi | H-08 |
 | K-22 Bakiyeli hesabı kapatma | R-7.2 | 409 | Hesap kapatıldı | H-03 |
 | K-23 Olmayan hesabı sorgulama | R-10.2 | 404 | 200 | H-13 |
@@ -424,7 +466,7 @@ Bu çalışmada BankAccount API'si kara kutu (EP, BVA, karar tablosu, durum geç
 
 **Yalnızca belirli bir teknikle bulunabilen hatalar:**
 - **H-14 ve H-15** yalnızca eşzamanlı yük altında görüldü. Tek kullanıcılı birim, entegrasyon, BDD ve Postman testlerinin hepsi bu işlemleri doğru buldu; hata ancak 50 eşzamanlı kullanıcı aynı hesaba yazınca ortaya çıktı. En kritik bulgu H-15'tir: sunucu HTTP 200 döndürdüğü halde 584 yatırma (58.400 TL) bakiyeye yansımadı; bunu yalnızca sonda bakiyeyi beklenen değerle karşılaştıran tutarlılık kontrolü yakaladı.
-- **H-11** (günlük limitin sıfırlanmaması) kara kutu testleriyle bulunamadı; bir gün beklemek mümkün olmadığından testin başlangıç verisini (dünkü işlem kaydı) doğrudan eklemek gerekti ve bu ancak `TransactionService` kaynak kodu incelenince fark edildi. H-12 de yalnızca `record` metodunun her zaman SUCCESS yazdığı görülünce yakalandı.
+- **H-11** (günlük limitin sıfırlanmaması) kara kutu testleriyle bulunamadı; bir gün beklemek mümkün olmadığından testin başlangıç verisini (dünkü işlem kaydı) doğrudan eklemek gerekti ve bu ancak `TransactionService` kaynak kodu incelenince fark edildi. H-12 de yalnızca `record` metodunun her zaman SUCCESS yazdığı görülünce yakalandı (canlı keşif testinde K-16 ile de doğrulandı).
 - **H-13** servis katmanı testlerinde görülmedi; yalnızca HTTP katmanı test edilince (MockMvc, Postman) ortaya çıktı.
 
 **Projeye yeniden başlasam:**
