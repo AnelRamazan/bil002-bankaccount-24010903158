@@ -317,7 +317,7 @@ Pipeline GitHub Actions ile her `push` işleminde çalışır: derleme, Checksty
 
 Bölüm 2 deposunda (Selenium + Cucumber) ayrı bir Actions iş akışı vardır; `mvn -B test` headless Chrome ile çalışır (ilk çalıştırma CI #1, commit `dcb2d2b`, yeşil).
 
-![Yerel CI komutu: 50 test, 0 hata](img/01-mvn-test.png)
+![Yerel CI komutu: 91 test, 0 hata](img/01-mvn-test.png)
 
 ![GitHub Actions: son commit için yeşil pipeline](img/06-actions-yesil.png)
 
