@@ -1,0 +1,1089 @@
+{
+  "info": {
+    "name": "BIL002 Canli Servis Kesif Testi",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "K-01 Hesap olustur STANDARD 1000 (R-1.5, R-1.6)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Hesap olustu (200 veya 201)\", function () { pm.expect([200, 201]).to.include(pm.response.code); });",
+              "const a = pm.response.json();",
+              "pm.environment.set(\"kAcc\", a.accountNumber);",
+              "pm.test(\"R-1.5 Hesap no 10 haneli, ilk hane 0 degil\", function () { pm.expect(String(a.accountNumber)).to.match(/^[1-9][0-9]{9}$/); });",
+              "pm.test(\"R-1.6 Durum ACTIVE\", function () { pm.expect(a.status).to.eql(\"ACTIVE\"); });",
+              "pm.test(\"Baslangic bakiyesi 1000\", function () { pm.expect(a.balance).to.eql(1000); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\":\"Kesif Test A\",\"accountType\":\"STANDARD\",\"initialBalance\":1000}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-02 Ikinci hesap olustur (R-1.5 benzersizlik)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Hesap olustu (200 veya 201)\", function () { pm.expect([200, 201]).to.include(pm.response.code); });",
+              "const a = pm.response.json();",
+              "pm.test(\"R-1.5 Hesap numarasi birinciden farkli\", function () { pm.expect(String(a.accountNumber)).to.not.eql(String(pm.environment.get(\"kAcc\"))); });",
+              "pm.environment.set(\"kAcc2\", a.accountNumber);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\":\"Kesif Test B\",\"accountType\":\"STANDARD\",\"initialBalance\":500}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-03 Kucuk harfli hesap turu reddedilmeli (R-1.2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-1.2 'standard' (kucuk harf) icin 400 beklenir\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\":\"Kesif Test\",\"accountType\":\"standard\",\"initialBalance\":0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-04 Yalniz bosluktan olusan isim reddedilmeli (R-1.1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-1.1 Bosluk isim icin 400 beklenir\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ownerName\":\"   \",\"accountType\":\"STANDARD\",\"initialBalance\":0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-05 100 TL yatir (R-2.5)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Durum kodu 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"R-2.5 Bakiye 1100 olmali\", function () { pm.expect(pm.response.json().balance).to.eql(1100); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc}}/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc}}",
+            "deposit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-06 STANDARD yatirma limiti asimi 10000.01 (R-2.4)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-2.4 Limit asimi icin 422 beklenir\", function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc}}/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc}}",
+            "deposit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":10000.01}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-07 Sifir TL yatirma reddedilmeli (R-2.2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-2.2 amount = 0 icin 400 beklenir\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc}}/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc}}",
+            "deposit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-08 200 TL cek (R-3.6)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Durum kodu 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"R-3.6 Bakiye 900 olmali\", function () { pm.expect(pm.response.json().balance).to.eql(900); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc}}/withdraw",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc}}",
+            "withdraw"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":200}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-09 Hesaplar arasi 100 TL transfer (R-4.6)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Transfer basarili (200)\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "transfer"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\":\"{{kAcc}}\",\"toAccount\":\"{{kAcc2}}\",\"amount\":100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-10 Kaynak bakiye kontrolu (R-4.6)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Kaynak bakiye 800 olmali\", function () { pm.expect(pm.response.json().balance).to.eql(800); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-11 Hedef bakiye kontrolu (R-4.6)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Hedef bakiye 600 olmali\", function () { pm.expect(pm.response.json().balance).to.eql(600); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-12 Islem gecmisi: siralama ve kayit turleri (R-9.2, R-9.3, R-4.7)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Durum kodu 200\", function () { pm.response.to.have.status(200); });",
+              "const h = pm.response.json();",
+              "pm.test(\"R-9.3 En yeni islem ilk sirada (azalan siralama)\", function () {",
+              "  for (let i = 1; i < h.length; i++) {",
+              "    pm.expect(new Date(h[i - 1].timestamp).getTime()).to.be.at.least(new Date(h[i].timestamp).getTime());",
+              "  }",
+              "});",
+              "pm.test(\"R-9.2 DEPOSIT, WITHDRAWAL ve TRANSFER kayitlari var\", function () {",
+              "  const types = h.map(t => t.type);",
+              "  pm.expect(types).to.include.members([\"DEPOSIT\", \"WITHDRAWAL\", \"TRANSFER\"]);",
+              "});",
+              "pm.test(\"R-4.7 Transfer kaydi SUCCESS\", function () {",
+              "  pm.expect(h.filter(t => t.type === \"TRANSFER\" && t.status === \"SUCCESS\").length).to.be.at.least(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc}}/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc}}",
+            "transactions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-13 Ayni hesaba transfer reddedilmeli (R-4.4) [bilinen: H-06]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-4.4 Ayni hesaba transfer icin 400 beklenir\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/transfer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "transactions",
+            "transfer"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fromAccount\":\"{{kAcc}}\",\"toAccount\":\"{{kAcc}}\",\"amount\":10}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-14 Hedef hesabi dondur (R-5.2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Durum kodu 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"R-5.2 Durum FROZEN, bakiye degismedi (600)\", function () {",
+              "  const a = pm.response.json(); pm.expect(a.status).to.eql(\"FROZEN\"); pm.expect(a.balance).to.eql(600);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/freeze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "freeze"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-15 Dondurulmus hesaba yatirma reddedilmeli (R-2.3)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-2.3 FROZEN hesap icin 409 beklenir\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "deposit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":50}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-16 Reddedilen deneme icin FAILED kaydi (R-2.7) [bilinen: H-12]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const h = pm.response.json();",
+              "pm.test(\"R-2.7 Reddedilen yatirma icin DEPOSIT / FAILED kaydi olmali\", function () {",
+              "  pm.expect(h.filter(t => t.type === \"DEPOSIT\" && t.status === \"FAILED\").length).to.be.at.least(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "transactions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-17 Dondurulmus hesapta faiz uygulanmaz (R-8.1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-8.1 FROZEN hesap icin 409 beklenir\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/interest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "interest"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-18 Dondurmayi kaldir",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Durum kodu 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Durum ACTIVE\", function () { pm.expect(pm.response.json().status).to.eql(\"ACTIVE\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/unfreeze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "unfreeze"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-19 Bakiyeyi 1000 yap (400 TL yatir)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Bakiye 1000\", function () { pm.expect(pm.response.json().balance).to.eql(1000); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "deposit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":400}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-20 STANDARD aylik faiz 1000 TL icin 1002.50 (R-8.3) [bilinen: H-09]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Durum kodu 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"R-8.3 Yeni bakiye 1002.50 olmali\", function () { pm.expect(pm.response.json().balance).to.be.closeTo(1002.5, 0.001); });",
+              "pm.environment.set(\"kBal\", pm.response.json().balance);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/interest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "interest"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-21 Bakiyenin tamami cekilebilmeli (R-3.4) [bilinen: H-08]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-3.4 Tum bakiye cekilebilmeli (200)\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc2}}/withdraw",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc2}}",
+            "withdraw"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":{{kBal}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "K-22 Bakiyeli hesap kapatilamaz (R-7.2) [bilinen: H-03]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-7.2 Bakiyesi olan hesap icin 409 beklenir\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kAcc}}/close",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "{{kAcc}}",
+            "close"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-23 Olmayan hesap sorgusu 404 (R-10.2) [bilinen: H-13]",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-10.2 Olmayan hesap icin 404 beklenir\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "000000000000"
+          ]
+        }
+      }
+    },
+    {
+      "name": "K-24 Olmayan hesaba yatirma 404 (R-2.1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"R-2.1 Olmayan hesap icin 404 beklenir\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/000000000000/deposit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "accounts",
+            "000000000000",
+            "deposit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":10}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -133,46 +133,147 @@ Kaynak kod incelemesi sırasında üç yeni hata bulundu: H-10 (`AccountService`
 ---
 
 ## 4. TDD Uygulaması
-(Hangi özellik için, nasıl uygulandı)
 
-- **Özellik:**
-- **Kırmızı (Red):** Yazılan başarısız test ve hata çıktısı
-- **Yeşil (Green):** Testi geçiren en küçük kod değişikliği
-- **Yeniden düzenleme (Refactor):** Yapılan iyileştirme
+- **Özellik:** Hesap özeti. Bir hesabın işlem geçmişinden toplam yatırılan tutar ve işlem sayısı gibi özet bilgileri döndüren `AccountSummary` nesnesi, `getSummary` servis metodu ve `GET /api/accounts/{no}/summary` uç noktası. Mevcut `src/main` kodundaki hatalara dokunulmadı; yalnızca bu yeni özellik eklendi.
+- **Kırmızı (Red):** Kod yazılmadan önce `AccountSummaryTddTest` yazıldı. Özellik henüz olmadığı için test başarısız oldu (ekran görüntüsü aşağıda).
+- **Yeşil (Green):** Testi geçirecek en küçük kod yazıldı (`AccountSummary` sınıfı ve `getSummary` metodu); test geçti.
+- **Yeniden düzenleme (Refactor):** Tekrar eden toplama mantığı `getTotalByType` yardımcı metoduna taşındı; davranış değişmedi, testler yeşil kaldı. Bu aşama iki commit'e bölündü.
 - **İlgili commit'ler:**
+
+| Aşama | Commit |
+|---|---|
+| Red | `27641ed` |
+| Green | `6988705` |
+| Refactor | `a90b0f7`, `dd3bc7a` |
+
+**Neden bu sırayla?** Test önce yazıldığı için gereksinim netleşti ve yazılan kodun doğru olduğu hemen kanıtlandı. Refactor aşamasında testler, davranışın bozulmadığını güvence altına aldı.
+
+![TDD kırmızı aşama](img/07-tdd-red.png)
+
+![TDD yeşil aşama](img/08-tdd-green.png)
+
+![Git geçmişi](img/09-git-log.png)
+
+![GitHub üzerinde TDD commit'leri](img/09b-github-tdd-commits.png)
 
 ---
 
 ## 5. BDD Senaryoları
-(Feature dosyalarının listesi ve açıklamaları)
+
+Gereksinimler Cucumber ile iş diliyle okunabilen Gherkin senaryolarına çevrildi. Her özellik için ayrı bir `.feature` dosyası ve ayrı bir adım sınıfı yazıldı (`src/test/resources/features`, `src/test/java/.../bdd`). Hata yakalayan senaryolar `@hata` etiketiyle işaretlendi; CI'da `-DexcludedGroups=hata` ile dışarıda bırakılır.
 
 | Feature Dosyası | Senaryo Sayısı | Açıklama | Sonuç |
 |-----------------|----------------|----------|-------|
-| | | | |
+| `para_cekme.feature` | 8 | Başarılı çekim, yetersiz bakiye, dondurulmuş hesap, tam bakiye çekimi; Scenario Outline ile STANDARD günlük limit (100 / 4999 / 5000 / 5001 TL) | 6 ✔, 2 ✘ (`@hata`: tam bakiye çekimi, dondurulmuş hesap) |
+| `para_transferi.feature` | 5 | Başarılı transfer, yetersiz bakiye, dondurulmuş hedef, aynı hesaba transfer | 3 ✔, 2 ✘ (`@hata`: dondurulmuş hedef, aynı hesap) |
+| `hesap_durumu.feature` | 5 | Dondurma, aktifleştirme, kapatma, bakiyeli hesabı kapatma, zaten dondurulmuş hesabı dondurma | 3 ✔, 2 ✘ (`@hata`: bakiyeli kapatma, tekrar dondurma) |
+| `faiz_hesaplama.feature` | 4 | Scenario Outline, iki Examples bloğu: STANDARD %3 ve PREMIUM %5 aylık faiz | 2 ✔, 2 ✘ (`@hata`: 1002,50 ve 1004,17 beklenen) |
+| `hesap_olusturma.feature` | 6 | Geçerli hesap, geçersiz isim ve tür, negatif başlangıç bakiyesi | 5 ✔, 1 ✘ (`@hata`: negatif bakiye) |
+| `ornek_senaryo.feature` | 2 | Hazır örnek senaryo (para yatırma), değiştirilmedi | 2 ✔ |
+| **Toplam** | **30** | | **21 ✔, 9 ✘ (hata yakalar)** |
+
+**Neden BDD?** Senaryolar iş kuralını doğrudan cümleyle anlatır; Scenario Outline sayesinde sınır değerleri tek şablonla test edilir. BDD yeni bir hata bulmadı, mevcut hataları (H-02 … H-09) iş diliyle yeniden doğruladı.
+
+![BDD sonucu](img/10-bdd.png)
 
 ---
 
 ## 6. Entegrasyon ve API Testleri
-(Postman koleksiyonu özeti)
+
+### 6.1 MockMvc entegrasyon testleri
+
+HTTP katmanı, gerçek sunucu açmadan `MockMvc` ile test edildi; durum kodları ve JSON gövdeleri kontrol edildi. Her test kendi hesabını oluşturur (paylaşılan bellek içi veritabanı nedeniyle).
+
+| Sınıf | Test Sayısı | Başarısız (hata yakalayan) | Hata |
+|---|---|---|---|
+| `AccountControllerIntegrationTest` | 21 | `getAccount_bulunamayan_404Donmeli` (404 yerine 200), `close_bakiyeliHesap_409Donmeli` | H-13, H-03 |
+| `TransactionControllerIntegrationTest` | 6 | `transfer_hedefDondurulmus_409Donmeli` | H-05 |
+
+Toplam 27 testin 24'ü geçti, 3'ü hata yakaladı.
+
+![MockMvc sonuçları](img/10b-mockmvc.png)
+
+### 6.2 Postman koleksiyonu
+
+`docs/postman/bankaccount.postman_collection.json` 16 istek içerir; her istekte `pm.test` doğrulaması vardır. Hesap numarası ortam değişkeniyle (`accountNumber`, `accountNumber2`) istekler arasında taşınır. Adres `{{baseUrl}}` değişkenindedir; aynı koleksiyon hem yerelde (`bankaccount-local`) hem canlı serviste (`BIL002-Canli`) çalışır. 15 ve 16 numaralı istekler `[HATA]` ile işaretlidir ve bilinçli olarak başarısız olur. Yerel çalıştırma: 16 istek, 2 başarısız (beklenen).
 
 | Test ID | Metot | Endpoint | Beklenen Kod | Gerçekleşen Kod | Sonuç |
 |---------|-------|----------|--------------|-----------------|-------|
-| API-01 | | | | | ✔ / ✘ |
+| API-09 | GET | `/api/accounts/{no}/summary` | 200 | 200 (yerel); 404 (canlı, bu uç nokta sunucuda yok) | ✔ yerel |
+| API-10 | POST | `/api/accounts/{no}/freeze` | 200, durum FROZEN | 200, FROZEN | ✔ |
+| API-11 | POST | `/api/accounts/{no}/deposit` (dondurulmuş hesap) | 409 | 409 | ✔ |
+| API-12 | POST | `/api/accounts/{no}/unfreeze` | 200, durum ACTIVE | 200, ACTIVE | ✔ |
+| API-13 | POST | `/api/accounts/{no}/interest` | 200, bakiye ≥ 1200 | 200 | ✔ |
+| API-14 | POST | `/api/accounts/000000000000/deposit` | 404 | 404 | ✔ |
+| API-15 | GET | `/api/accounts/000000000000` | 404 | 200 (H-13) | ✘ |
+| API-16 | POST | `/api/accounts/{no}/deposit` (tutar 0) | 400 | 200 (H-01) | ✘ |
+
+![Postman yerel çalıştırma](img/11-postman.png)
 
 ---
 
 ## 7. Performans Testi Sonuçları
-(JMeter raporu özeti, grafik)
+
+Plan: `performans/bankaccount-yuk-testi.jmx`. Adres, port ve yol öneki parametreyle verilir (`-Jhost`, `-Jport`, `-Jprefix`), bu yüzden aynı plan hem yerelde hem canlı serviste çalışır. İki senaryo ardışık koşar; her senaryodan sonra bir tutarlılık kontrolü bakiyeleri okuyup beklenen değerlerle karşılaştırır.
+
+- **Senaryo 1:** 50 eşzamanlı kullanıcı, 60 sn, ortak hesaba 100 TL yatırma ve bakiye sorgulama. Sonda bakiye = başlangıç + başarılı yatırma sayısı × 100 olmalı.
+- **Senaryo 2:** 20 eşzamanlı kullanıcı, 30 sn, iki hesap arasında A→B ve B→A 1 TL transfer. Sonda A + B toplamı değişmemeli (10.000 TL).
 
 | Senaryo | Kullanıcı Sayısı | Ort. Yanıt Süresi (ms) | 90p (ms) | Throughput (istek/sn) | Hata % |
 |---------|------------------|------------------------|----------|-----------------------|--------|
-| | | | | | |
+| 1: Para yatırma 100 TL, ortak hesap (canlı) | 50 | 177,79 | 160 | 43,59 | 0 |
+| 1: Bakiye sorgulama, ortak hesap (canlı) | 50 | 158,69 | 153 | 43,39 | 0 |
+| 2: Transfer A→B 1 TL (canlı) | 20 | 159,87 | 142 | 20,01 | 1,66 |
+| 2: Transfer B→A 1 TL (canlı) | 20 | 132,78 | 142,30 | 38,44 | 1,32 |
+| **Toplam, canlı servis** | 50 + 20 | **163,36** | **153** | **66,15** | **0,36** |
+| Toplam, yerel (ön deneme) | 50 + 20 | 6 | – | 193,6 | 1,82 |
+
+Canlı serviste ek ölçümler: medyan 129 ms, 95. yüzdelik 179 ms, 99. yüzdelik 521 ms, en uzun yanıt 60.675 ms. Toplam 9.761 istek; 35 hata (34 × HTTP 500, hepsi transfer; 1 × tutarlılık doğrulaması).
+
+![JMeter özet tablosu](img/12-jmeter-summary.png)
+
+![Yanıt süreleri grafiği](img/13-jmeter-graph.png)
+
+![Hata dağılımı](img/13b-jmeter-errors.png)
+
+### 7.1 Yorum
+
+- **Hız:** Canlı serviste yanıtların %90'ı 153 ms altında. Yerelde ortalama 6 ms olmasına karşın canlıda 163 ms görülmesi ağ gecikmesinden kaynaklanıyor (en kısa yanıt bile yaklaşık 110 ms). Uygulama 50 eşzamanlı kullanıcıda yavaşlamadı.
+- **Darboğaz:** Bazı tekil isteklerde 30–60 saniyelik beklemeler görüldü. Bunlar ortak hesaba ve transferlere ait kilit/çakışma bekleyişlerine işaret ediyor.
+- **Tutarlılık (asıl bulgu):**
+  - Yatırma: 3.750 yatırma isteği başarılı (HTTP 200) döndü, hata vermedi; ancak ortak hesabın bakiyesi 317.600 TL çıktı, beklenen 376.000 TL. **584 yatırma (58.400 TL) sessizce kayboldu** (kayıp güncelleme, *lost update*). Bkz. H-15.
+  - Transfer: A = 4.987, B = 5.012, toplam 9.999 TL (beklenen 10.000). Transferlerin bir kısmı HTTP 500 döndü ve 1 TL kayboldu. Bkz. H-14. Aynı hata yerelde de görüldü (321 HTTP 500, toplam korunmadı).
+- Bu iki hata, tek kullanıcılı birim ve entegrasyon testlerinde ortaya çıkmadı; yalnızca eşzamanlı yük altında görüldü.
+
+### 7.2 Canlı Servis Kabul / Keşif Testi
+
+Canlı serviste (`lab.mykucukkara.com`) gereksinimlere karşı 24 istekten oluşan sistematik bir keşif koleksiyonu (`docs/postman/bankaccount-canli-kesif.postman_collection.json`) çalıştırıldı. İstekler birbirine bağlı bir senaryo olarak sıralıdır (hesap oluştur, yatır, çek, transfer, dondur, faiz, kapat). Toplam 36 kontrolün 29'u geçti, 7'si başarısız oldu. Başarısız kontrollerin tamamı daha önce kayıt altına alınmış hatalardır, yeni hata bulunmadı.
+
+| İstek | Gereksinim | Beklenen | Gözlenen | Hata kaydı |
+|-------|-----------|----------|----------|-----------|
+| K-07 Sıfır tutarlı yatırma | R-2.2 | 400 | İşlem kabul edildi | H-01 |
+| K-13 Aynı hesaba transfer | R-4.4 | 400 | İşlem kabul edildi | H-06 |
+| K-16 Reddedilen işlemin kaydı | R-2.7 | FAILED kaydı var | FAILED kaydı yok | H-12 |
+| K-20 Faiz (STANDARD, 1000) | R-8.x | 1002,50 | Beklenen değerden farklı | H-09 |
+| K-21 Tüm bakiyenin çekilmesi | R-3.4 | 200 | Reddedildi | H-08 |
+| K-22 Bakiyeli hesabı kapatma | R-7.2 | 409 | Hesap kapatıldı | H-03 |
+| K-23 Olmayan hesabı sorgulama | R-10.2 | 404 | 200 | H-13 |
+
+Geçen 29 kontrol şunları doğruladı: hesap numarası üretimi ve ACTIVE durumu (R-1.5, R-1.6), geçersiz tür ve boş isim reddi (R-1.1, R-1.2), yatırma limiti (R-2.4), yatırma ve çekme sonrası bakiye (R-2.5), transfer borç/alacak ve iki SUCCESS kaydı (R-4.6, R-4.7), işlem geçmişinin sıralaması (R-9.3), dondurulmuş hesapta işlem reddi (R-2.3), olmayan hesaba yatırma için 404 (R-2.1).
+
+**Yalnızca canlı/eşzamanlı yük altında ortaya çıkan bulgular:** H-14 (eşzamanlı transferlerde 500 ve toplamın korunmaması) ve H-15 (eşzamanlı yatırmalarda kayıp güncelleme) yalnızca JMeter yük testinde görüldü. Ardışık çalışan bu keşif koleksiyonunda görünmediler. Yukarıdaki yedi bulgu ise tek kullanıcılı ardışık istekle de yakalandı.
+
+![Canlı keşif testi özeti](img/16-postman-kesif.png)
+
+*Şekil: Canlı servis keşif koleksiyonu çalıştırma özeti (36 kontrol, 29 geçti, 7 başarısız).*
 
 ---
 
 ## 8. CI/CD Pipeline
 
 Pipeline GitHub Actions ile her `push` işleminde çalışır: derleme, Checkstyle ve `mvn test -DexcludedGroups=hata`. Hatayı yakalayan testler (`@Tag("hata")`) bu adımın dışında bırakılmıştır, böylece pipeline yeşil kalır; bu testler ayrı bir adımda (`-Dgroups=hata`) çalışır ve kırmızı olması beklenir.
+
+Bölüm 2 deposunda (Selenium + Cucumber) ayrı bir Actions iş akışı vardır; `mvn -B test` headless Chrome ile çalışır (ilk çalıştırma CI #1, commit `dcb2d2b`, yeşil).
 
 ![Yerel CI komutu: 50 test, 0 hata](img/01-mvn-test.png)
 
@@ -198,6 +299,9 @@ Pipeline GitHub Actions ile her `push` işleminde çalışır: derleme, Checksty
 | H-10 | PREMIUM hesapta günlük limitin tam değeri (20.000 TL) reddediliyor | Beyaz kutu (dal analizi), BVA | Orta |
 | H-11 | Günlük çekim limiti önceki günlerin çekimlerini de topluyor (limit sıfırlanmıyor) | Beyaz kutu (kaynak kod incelemesi) | Yüksek |
 | H-12 | Reddedilen işlemler için FAILED işlem kaydı oluşturulmuyor | Beyaz kutu (kaynak kod incelemesi) | Düşük |
+| H-13 | Olmayan hesap sorgulanınca 404 yerine 200 ve boş gövde dönüyor | API / entegrasyon testi (MockMvc, Postman) | Orta |
+| H-14 | Eşzamanlı transferlerde HTTP 500; iki hesabın toplam bakiyesi korunmuyor | Yük / eşzamanlılık testi (JMeter, canlı servis) | Kritik |
+| H-15 | Eşzamanlı yatırmalarda kayıp güncelleme: başarılı görünen yatırmalar bakiyeye yansımıyor | Yük / eşzamanlılık testi (JMeter, canlı servis) | Kritik |
 
 > Not: Kara kutu testleri `AccountServiceBlackBoxTest`, beyaz kutu testleri `AccountServiceWhiteBoxTest` sınıfındadır.
 
@@ -274,18 +378,39 @@ Pipeline GitHub Actions ile her `push` işleminde çalışır: derleme, Checksty
 - Beklenen: işlem başarılı, bakiye 19000. Gerçekleşen: LimitExceededException (5000 + 1000 > 5000).
 
 **H-12 — Reddedilen denemeler için FAILED kaydı oluşturulmuyor**
-- İhlal edilen gereksinim: R-2.7, Bölüm 6, R-9.2
+- İhlal edilen gereksinim: R-2.7, R-3.8, Bölüm 6, R-9.2
 - Test: `AccountServiceWhiteBoxTest.deposit_reddedilenDeneme_failedKaydiOlusturulmali`
 - Yeniden üretme: hesabı dondur, 100 TL yatırmayı dene, işlem geçmişini sorgula.
 - Beklenen: DEPOSIT tipinde FAILED kayıt. Gerçekleşen: hiçbir kayıt oluşmadı (`record` yalnızca SUCCESS kaydeder).
 
-![Hata yakalayan testler: 65 test, 12 başarısız (Failure), 3 hata (Error)](img/03-mvn-test-all.png)
+**H-13 — Olmayan hesap sorgulanınca 404 yerine 200 dönüyor**
+- İhlal edilen gereksinim: R-10.2 (hesap mevcut değilse 404 Not Found döner), Bölüm 7
+- Testler: `AccountControllerIntegrationTest.getAccount_bulunamayan_404Donmeli`; Postman istek 15
+- Yeniden üretme: `GET /api/accounts/000000000000` gönder.
+- Beklenen: HTTP 404. Gerçekleşen: HTTP 200 ve boş gövde (null). Hata yalnızca HTTP katmanı test edilince görüldü; servis katmanı testleri bunu yakalamadı.
+- Canlı serviste de yeniden üretildi.
+
+**H-14 — Eşzamanlı transferlerde HTTP 500 ve bakiye tutarsızlığı**
+- İhlal edilen gereksinim: G-5 (birden fazla hesabı etkileyen işlem atomiktir: ya tamamı ya hiçbiri), R-4.6 (kaynaktan düşülen tutar hedefe eklenir)
+- Test: JMeter senaryo 2 (`performans/bankaccount-yuk-testi.jmx`) ve tutarlılık kontrolü (`performans/sonuclar/canli-tutarlilik.txt`)
+- Yeniden üretme: A ve B hesaplarını 5000 TL ile aç; 20 eşzamanlı kullanıcıyla 30 sn boyunca A→B ve B→A 1 TL transfer yap; sonda bakiyeleri oku.
+- Beklenen: A + B = 10.000 TL ve hata yok. Gerçekleşen (canlı): A = 4.987, B = 5.012, toplam 9.999; 34 transfer isteği HTTP 500 döndü. Yerelde de görüldü (321 HTTP 500, toplam korunmadı).
+- Yalnızca eşzamanlı yük altında ortaya çıkar; tek kullanıcılı transfer testleri geçer.
+
+**H-15 — Eşzamanlı yatırmalarda kayıp güncelleme (lost update)**
+- İhlal edilen gereksinim: R-2.5 (yeni bakiye = eski bakiye + amount)
+- Test: JMeter senaryo 1 ve tutarlılık kontrolü (`performans/sonuclar/canli-tutarlilik.txt`)
+- Yeniden üretme: ortak hesabı 1000 TL ile aç; 50 eşzamanlı kullanıcıyla 60 sn boyunca 100 TL yatır.
+- Beklenen: bakiye = 1000 + 100 × başarılı yatırma sayısı = 376.000 TL (3.750 başarılı yatırma). Gerçekleşen: 317.600 TL; fark 58.400 TL (584 yatırma). Tüm yatırmalar HTTP 200 döndü, yani sunucu hata bildirmeden parayı kaybetti.
+- Yalnızca eşzamanlı yük altında ve canlı serviste görüldü.
+
+![Hata yakalayan testler: tam çalıştırma sonucu](img/03-mvn-test-all.png)
 
 ---
 
 ## 10. Sonuç ve Değerlendirme
-а
-Bu çalışmada BankAccount API'si kara kutu (EP, BVA, karar tablosu, durum geçişi) ve beyaz kutu teknikleriyle test edildi; toplam 12 hata bulundu (H-01…H-12). Beyaz kutu testleriyle `service` paketinde dal kapsama %83'ten %100'e çıkarıldı. Kaynak kodda hata düzeltilmedi; hatalar `@Tag("hata")` ile işaretlenen testlerle kanıtlandı.
+
+Bu çalışmada BankAccount API'si kara kutu (EP, BVA, karar tablosu, durum geçişi), beyaz kutu, TDD, BDD, API (MockMvc ve Postman) ve yük/eşzamanlılık (JMeter, canlı servis) teknikleriyle test edildi; toplam 15 hata bulundu (H-01…H-15). Beyaz kutu testleriyle `service` paketinde dal kapsama %83'ten %100'e çıkarıldı. Kaynak kodda hata düzeltilmedi; hatalar `@Tag("hata")` / `@hata` ile işaretlenen testlerle kanıtlandı. Bölüm 2'de Selenium ve Cucumber ile web arayüzü testleri yazıldı (Bölüm 11).
 
 **Hangi teknik hangi tür hatayı buldu?**
 - EP: geçersiz girdi ve durumların kabul edilmesi (H-01, H-02, H-07, H-09).
@@ -293,9 +418,40 @@ Bu çalışmada BankAccount API'si kara kutu (EP, BVA, karar tablosu, durum geç
 - Karar tablosu: transfer koşul kombinasyonları (H-05 dondurulmuş hedef, H-06 aynı hesap).
 - Durum geçişi: yasak geçişlere izin verilmesi (H-03, H-04).
 - Beyaz kutu: kaynak kodu okumadan görülemeyen hatalar (H-11, H-12) ve operatör hatası (H-10, `>=`).
+- API testi (MockMvc, Postman): HTTP durum kodu eşlemesi (H-13).
+- Yük/eşzamanlılık testi (JMeter, canlı servis): eşzamanlılık hataları (H-14 transfer atomikliği, H-15 kayıp güncelleme).
+- TDD ve BDD: yeni hata bulmadı; TDD yeni özelliğin kontrollü geliştirilmesini sağladı, BDD mevcut hataları iş diliyle yeniden doğruladı.
 
-**Yalnızca belirli bir teknikle bulunabilen hatalar:** H-11 (günlük limitin sıfırlanmaması) kara kutu testleriyle bulunamadı; bir gün beklemek mümkün olmadığından testin başlangıç verisini (dünkü işlem kaydı) doğrudan veritabanına eklemek gerekti ve bu ancak `TransactionService` kaynak kodu incelenince fark edildi. H-12 de yalnızca `record` metodunun her zaman SUCCESS yazdığı görülünce yakalandı.
+**Yalnızca belirli bir teknikle bulunabilen hatalar:**
+- **H-14 ve H-15** yalnızca eşzamanlı yük altında görüldü. Tek kullanıcılı birim, entegrasyon, BDD ve Postman testlerinin hepsi bu işlemleri doğru buldu; hata ancak 50 eşzamanlı kullanıcı aynı hesaba yazınca ortaya çıktı. En kritik bulgu H-15'tir: sunucu HTTP 200 döndürdüğü halde 584 yatırma (58.400 TL) bakiyeye yansımadı; bunu yalnızca sonda bakiyeyi beklenen değerle karşılaştıran tutarlılık kontrolü yakaladı.
+- **H-11** (günlük limitin sıfırlanmaması) kara kutu testleriyle bulunamadı; bir gün beklemek mümkün olmadığından testin başlangıç verisini (dünkü işlem kaydı) doğrudan eklemek gerekti ve bu ancak `TransactionService` kaynak kodu incelenince fark edildi. H-12 de yalnızca `record` metodunun her zaman SUCCESS yazdığı görülünce yakalandı.
+- **H-13** servis katmanı testlerinde görülmedi; yalnızca HTTP katmanı test edilince (MockMvc, Postman) ortaya çıktı.
 
-**Projeye yeniden başlasam:** Beyaz kutu incelemesine daha erken, özellikle `TransactionService` ile başlardım; her gereksinim kuralı için (R-x.y) test eşleşmesi içeren bir izlenebilirlik tablosu tutardım; hata testlerini baştan `@Tag("hata")` ile ayırarak yazardım.
+**Projeye yeniden başlasam:**
+- Beyaz kutu incelemesine daha erken, özellikle `TransactionService` ile başlardım.
+- Eşzamanlılık ve canlı servis testlerini projenin sonuna bırakmayıp ilk günlerde çalıştırırdım; en ağır hatalar (H-14, H-15) en geç bulunan hatalar oldu.
+- Her gereksinim kuralı için (R-x.y) test eşleşmesi içeren bir izlenebilirlik tablosu tutardım.
+- Hata testlerini baştan `@Tag("hata")` ile ayırarak yazardım.
 
-(TDD, BDD, API ve performans testlerine ilişkin değerlendirme bu bölümlerin tamamlanmasından sonra eklenecektir.)
+---
+
+## 11. Bölüm 2: Selenium + Cucumber Arayüz Testleri
+
+**Depo:** https://github.com/AnelRamazan/bil002-selenium-24010903158 (herkese açık).
+**Test edilen site:** https://www.saucedemo.com/ (eğitim amaçlı demo e-ticaret sitesi). Siteye yalnızca birkaç senaryo kadar hafif istek gönderilir.
+
+| Gereksinim | Karşılığı |
+|---|---|
+| ≥ 2 feature, ≥ 6 senaryo (pozitif + negatif) | 3 feature (`giris`, `sepet`, `odeme`), 11 senaryo tanımı; pozitif ve negatif senaryolar var |
+| Scenario Outline + Examples | 3 adet: giriş doğrulama (3 örnek), sepete ürün ekleme (3 örnek), eksik ödeme bilgisi (3 örnek) |
+| Page Object Model (≥ 2 sayfa sınıfı) | 4 sayfa sınıfı: `LoginPage`, `ProductsPage`, `CartPage`, `CheckoutPage` (+ `BasePage`); `By` lokatörleri yalnızca sayfa sınıflarında, adım sınıflarında ham lokatör yok |
+| Açık bekleme, `Thread.sleep` yok | Tüm beklemeler `WebDriverWait` ile (`BasePage`); örtük bekleme kapalı |
+| Her senaryoda anlamlı doğrulama | `Then` adımlarında `assertEquals` / `assertTrue` (sayfa başlığı, hata metni, sepet sayacı, onay mesajı) |
+| `mvn test` ve README | `mvn test` çalışıyor; README kurulum, komutlar ve yapıyı anlatıyor |
+| CI'da headless | Chrome varsayılan olarak headless; GitHub Actions iş akışı `mvn -B test` çalıştırır |
+
+**Sonuç:** 17 senaryo çalıştırması (Scenario Outline örnekleri dahil), 0 başarısız, 0 hata, yaklaşık 78 sn. GitHub Actions'ta da yeşil (CI #1, commit `dcb2d2b`).
+
+**Kararlılık notu:** İlk çalıştırmada sepet sayfasında ürün adı okunurken `StaleElementReferenceException` oluştu (sayfa yeniden çizilirken eleman bayatladı). Okuma, açık bekleme içinde elemanı yeniden bularak tekrar denenecek şekilde düzeltildi.
+
+![Selenium test sonucu](img/15-selenium.png)
