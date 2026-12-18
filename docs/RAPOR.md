@@ -315,7 +315,7 @@ Geçen 29 kontrol şunları doğruladı: hesap numarası üretimi ve ACTIVE duru
 
 Pipeline GitHub Actions ile her `push` işleminde çalışır: derleme, Checkstyle ve `mvn test -DexcludedGroups=hata`. Hatayı yakalayan testler (`@Tag("hata")`) bu adımın dışında bırakılmıştır, böylece pipeline yeşil kalır; bu testler ayrı bir adımda (`-Dgroups=hata`) çalışır ve kırmızı olması beklenir.
 
-Bölüm 2 deposunda (Selenium + Cucumber) ayrı bir Actions iş akışı vardır; `mvn -B test` headless Chrome ile çalışır (ilk çalıştırma CI #1, commit `dcb2d2b`, yeşil).
+Kısım 2 deposunda (Selenium + Cucumber) ayrı bir Actions iş akışı vardır; `mvn -B test` headless Chrome ile çalışır (ilk çalıştırma CI #1, commit `dcb2d2b`, yeşil).
 
 ![Yerel CI komutu: 91 test, 0 hata](img/01-mvn-test.png)
 
@@ -452,7 +452,7 @@ Bölüm 2 deposunda (Selenium + Cucumber) ayrı bir Actions iş akışı vardır
 
 ## 10. Sonuç ve Değerlendirme
 
-Bu çalışmada BankAccount API'si kara kutu (EP, BVA, karar tablosu, durum geçişi), beyaz kutu, TDD, BDD, API (MockMvc ve Postman) ve yük/eşzamanlılık (JMeter, canlı servis) teknikleriyle test edildi; toplam 15 hata bulundu (H-01…H-15). Beyaz kutu testleriyle `service` paketinde dal kapsama %83'ten %100'e çıkarıldı. Kaynak kodda hata düzeltilmedi; hatalar `@Tag("hata")` / `@hata` ile işaretlenen testlerle kanıtlandı. Bölüm 2'de Selenium ve Cucumber ile web arayüzü testleri yazıldı (Bölüm 11).
+Bu çalışmada BankAccount API'si kara kutu (EP, BVA, karar tablosu, durum geçişi), beyaz kutu, TDD, BDD, API (MockMvc ve Postman) ve yük/eşzamanlılık (JMeter, canlı servis) teknikleriyle test edildi; toplam 15 hata bulundu (H-01…H-15). Beyaz kutu testleriyle `service` paketinde dal kapsama %83'ten %100'e çıkarıldı. Kaynak kodda hata düzeltilmedi; hatalar `@Tag("hata")` / `@hata` ile işaretlenen testlerle kanıtlandı. Kısım 2'de Selenium ve Cucumber ile web arayüzü testleri yazıldı (Bölüm 11).
 
 **Hangi teknik hangi tür hatayı buldu?**
 - EP: geçersiz girdi ve durumların kabul edilmesi (H-01, H-02, H-07, H-09).
@@ -477,7 +477,7 @@ Bu çalışmada BankAccount API'si kara kutu (EP, BVA, karar tablosu, durum geç
 
 ---
 
-## 11. Bölüm 2: Selenium + Cucumber Arayüz Testleri
+## 11. Kısım 2: Selenium + Cucumber Arayüz Testleri
 
 **Depo:** https://github.com/AnelRamazan/bil002-selenium-24010903158 (herkese açık).
 **Test edilen site:** https://www.saucedemo.com/ (eğitim amaçlı demo e-ticaret sitesi). Siteye yalnızca birkaç senaryo kadar hafif istek gönderilir.
