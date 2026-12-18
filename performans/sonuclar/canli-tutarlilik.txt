@@ -1,0 +1,2 @@
+Transfer: A=4987.0 B=5012.0 toplam=9999.0 beklenen=10000.0 -> TUTARSIZ
+Yatirma: bakiye=317600.0 beklenen=376000.0 (basarili yatirma sayisi=3750) -> TUTARSIZ
